@@ -8,7 +8,7 @@ const http = require('http');
 const os = require('os');
 const path = require('path');
 
-const CHROME = process.env.CHROME || path.join(os.homedir(), '.cache/ms-playwright/chromium-1247/chrome-linux64/chrome');
+const CHROME = process.env.CHROME || path.join(os.homedir(), '.cache/ms-playwright/chromium-1255/chrome-linux64/chrome');
 
 (async () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'));
@@ -21,6 +21,7 @@ const CHROME = process.env.CHROME || path.join(os.homedir(), '.cache/ms-playwrig
 
   await page.goto(url);
   await page.waitForTimeout(1500);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/wallet.png`, fullPage: true });
   const card = page.locator('.card.monzo');
   const href = await card.getAttribute('href');
   await card.click({ position: { x: 120, y: 24 } });
@@ -29,17 +30,21 @@ const CHROME = process.env.CHROME || path.join(os.homedir(), '.cache/ms-playwrig
   await Promise.all([page.waitForURL(href, { timeout: 3000 }), card.click()]);
   console.log('ok  first tap brings a card forward, second opens', href);
 
-  await page.goto(url);
-  await page.waitForTimeout(1500);
-  await page.locator('.bank .front').click();
-  await page.waitForTimeout(1200);
-  console.log('ok  bank card turns over');
+  for (const [i, name] of ['Monzo', 'Santander'].entries()) {
+    await page.goto(url);
+    await page.waitForTimeout(1500);
+    const bank = page.locator('.bank').nth(i);
+    await bank.locator('.front').click({ position: { x: 120, y: 24 } });
+    await page.waitForTimeout(1200);
 
-  await page.locator('.row button').nth(1).click();
-  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^\d{6}$/, 'sort code copy should be 6 bare digits');
-  await page.locator('.all').click();
-  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Name: .+\nSort code: \d\d-\d\d-\d\d\nAccount number: \d{8}$/);
-  console.log('ok  copy buttons');
+    const front = (await bank.locator('.handle').textContent()).split(' ');
+    const copied = async sel => { await sel.click(); return page.evaluate(() => navigator.clipboard.readText()); };
+    assert.equal(await copied(bank.locator('.row button').nth(1)), front[0].replaceAll('-', ''), 'sort code copy should be 6 bare digits');
+    assert.equal(await copied(bank.locator('.row button').nth(2)), front[1]);
+    assert.equal(await copied(bank.locator('.all')), `Name: Kelvin Nyakundi\nSort code: ${front[0]}\nAccount number: ${front[1]}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
+    console.log('ok ', name, 'card turns over and copies its own details');
+  }
 
   await page.goto(url + '?amount=12.5');
   const hrefs = await page.$$eval('a.card', as => as.map(a => a.href));
