@@ -1,4 +1,4 @@
-// Drives the page in Chromium at phone size: it opens on Monzo, the first tap on another card brings it forward,
+// Drives the page in Chromium at phone size: the first tap on a card brings it forward,
 // the second opens its link, bank cards turn over to copy buttons (and Monzo's pay link).
 // Run: NODE_PATH=~/projects/personal/buildwithbos.com/node_modules node check.cjs
 const { chromium } = require('playwright');
@@ -34,7 +34,8 @@ const CHROME = process.env.CHROME || path.join(os.homedir(), '.cache/ms-playwrig
     await page.goto(url);
     await page.waitForTimeout(1500);
     const bank = page.locator(`.bank.${cls}`);
-    if (cls === 'santander') await bank.locator('.front').click({ position: { x: 120, y: 20 } });
+    assert.equal(await page.locator('.picked').count(), 0, 'the page should load as a plain stack');
+    await bank.locator('.front').click({ position: { x: 120, y: 24 } });
     await page.waitForTimeout(1200);
     const vals = await bank.locator('.value').allTextContents();
     const copied = async sel => { await sel.click(); return page.evaluate(() => navigator.clipboard.readText()); };
@@ -43,11 +44,6 @@ const CHROME = process.env.CHROME || path.join(os.homedir(), '.cache/ms-playwrig
     assert.equal(await copied(bank.locator('.all')), `Name: ${vals[0]}\nSort code: ${vals[1]}\nAccount number: ${vals[2]}`);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${cls}.png`, fullPage: true });
     if (cls === 'monzo') {
-      await page.keyboard.press('Escape');
-      await page.waitForTimeout(1200);
-      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/closed.png`, fullPage: true });
-      await bank.locator('.front').click();
-      await page.waitForTimeout(1200);
       await Promise.all([page.waitForURL('https://monzo.me/kelvinnyakundi', { timeout: 3000 }), bank.locator('.pay').click()]);
     }
     console.log('ok ', cls, 'copies its own details');

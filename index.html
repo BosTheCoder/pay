@@ -136,7 +136,14 @@ h1 {
 
 /* Bank cards: picked, they turn over to show the ways to pay into that account */
 .bank { display: grid; }
-.bank.monzo { --text: #14233c; --line: rgb(20 35 60 / .2); --paint: linear-gradient(135deg, #ff6a5c, #f23d2e); --shine: rgb(255 190 160 / .35); --lit: #fff; --done: #ffd9d2; }
+.bank.monzo { --text: #14233c; --line: rgb(20 35 60 / .16); --paint: repeating-linear-gradient(90deg, rgb(60 65 75 / .05) 0 1px, transparent 1px 3px), linear-gradient(115deg, #fafafa, #d3d6da 30%, #fdfdfd 48%, #c6cace 72%, #eff0f1); --shine: rgb(255 255 255 / .9); --lit: #f23d2e; --done: #ffd9d2; }
+/* Monzo's white steel card: engraved lettering, silver chip and edge */
+.monzo .plate { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .9), inset 0 0 0 2.5px rgb(120 126 134 / .45), 0 -8px 20px -10px rgb(0 0 0 / .35), 0 22px 34px -20px rgb(0 0 0 / .55); }
+.monzo .front { color: #555a63; text-shadow: 0 1px 0 #fff, 0 -1px 0 rgb(0 0 0 / .25); }
+.monzo .front .note, .monzo .front .holder { opacity: 1; }
+.monzo .brand svg { filter: drop-shadow(0 1px 0 #fff); }
+.monzo .chip { background: linear-gradient(135deg, #d9dadd, #8f949b 55%, #cfd2d6); }
+.monzo .back button { box-shadow: inset 0 0 0 1px rgb(20 35 60 / .25); }
 .bank.santander { --text: #fff; --line: rgb(255 255 255 / .14); --paint: linear-gradient(140deg, #d40000, #8f0000); --shine: rgb(255 120 100 / .45); --lit: #ffc9c2; --done: #ffc9c2; }
 .bank .plate {
   grid-area: 1 / 1; color: var(--text); backface-visibility: hidden; -webkit-backface-visibility: hidden;
@@ -311,8 +318,6 @@ wallet.addEventListener('click', e => {
 document.addEventListener('click', e => e.target.closest('.card') || pick(null));
 addEventListener('keydown', e => e.key === 'Escape' && pick(null));
 addEventListener('resize', () => pick(wallet.querySelector('.picked')));
-// Monzo is the main way to pay, so the page opens on it
-pick(wallet.querySelector('.monzo'));
 
 if (!reduce) {
   // Tilt: follows the mouse, or how the phone moves (re-centring slowly on however it's held)
